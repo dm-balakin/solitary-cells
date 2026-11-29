@@ -43,7 +43,7 @@ genuinely differs:
 - `cell.yaml` — `description`, the JUCE licence comment, `gpu: true`, and the
   three Skia entries in `network.allow` (`skia.googlesource.com`,
   `chromium.googlesource.com`, `chrome-infra-packages.appspot.com`) and the
-  two for Rust (`crates.io`, `rust-lang.org`)
+  two for Rust (`crates.io`, `rust-lang.org`), and `soundor.dev`
 - `Containerfile` — the `FROM` line and the comment above it (Ubuntu 24.04,
   which soundor supports and prebuilds its engine on, against web-agents'
   26.04), the tmux comment that names 24.04's 3.4, the cmake/LLVM/JUCE-libraries
