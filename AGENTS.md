@@ -43,13 +43,14 @@ genuinely differs:
 - `cell.yaml` — `description`, the JUCE licence comment, `gpu: true`, and the
   three Skia entries in `network.allow` (`skia.googlesource.com`,
   `chromium.googlesource.com`, `chrome-infra-packages.appspot.com`) and the
-  two for Rust (`crates.io`, `rust-lang.org`), and `soundor.dev`
+  two for Rust (`crates.io`, `rust-lang.org`), and `soundor.dev`; and port 24517 for the Orca server
 - `Containerfile` — the `FROM` line and the comment above it (Ubuntu 24.04,
   which soundor supports and prebuilds its engine on, against web-agents'
   26.04), the tmux comment that names 24.04's 3.4, the cmake/LLVM/JUCE-libraries
-  block, the Clang and lld defaults, the JUCE clone, the Mesa block, the Rust block, the comment on the
+  block, the Clang and lld defaults, the JUCE clone, the Mesa block, the Rust block (and its wasm target), the Emscripten block, the Orca server block,
+  the extra packages in the cmake block, the comment on the
   `cell-instructions.md` `COPY`, and their checks in the final `RUN`
-- `cell-instructions.md` — the JUCE, licence, Rust and GPU sections
+- `cell-instructions.md` — the JUCE, licence, Rust, Emscripten, Orca server, native-tests and GPU sections
 - `README.md` — the cell it describes
 
 `diff -r cells/web-agents cells/soundor-agents` should show those and nothing
@@ -82,11 +83,12 @@ entry saying who needs it.
 ## Versions
 
 The `Containerfile` pins everything with an `ENV *_VERSION` near what uses it.
-nvim, tree-sitter, lima and JUCE are pinned *to the host's* versions on purpose
+nvim, tree-sitter, lima, JUCE and the Orca server are pinned *to the host's* versions on purpose
 — the point of a cell is that it works the way this machine does — so bumping
 one means checking the host rather than picking the latest. tmux is pinned too,
 but to its latest release, ahead of the host's packages. Ubuntu and node are
-pinned to what the work needs, and go, golangci-lint and goreleaser to what
+pinned to what the work needs, Emscripten to soundor's `engine/wasm/emscripten.json`
+(version and emsdk commit, both), and go, golangci-lint and goreleaser to what
 solitary's own CI runs — `go.mod`, `verify.yml` and the release workflow. Not
 pinned at all are the agents (Claude Code, Codex and opencode), Playwright and
 soundor-agents' Rust stable toolchain: each build takes their latest, and none

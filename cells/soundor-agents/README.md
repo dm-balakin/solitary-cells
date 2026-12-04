@@ -4,7 +4,8 @@ A cell for [soundor](https://github.com/soundor/soundor): tmux, nvim, and
 three coding agents — Claude Code, Codex and opencode — behind a Surfshark
 tunnel and a firewall that refuses everything not named in `cell.yaml`. It is `web-agents` plus what soundor's JUCE runtime builds a
 plugin with — cmake, ninja, Clang and lld, JUCE's Linux libraries and JUCE
-itself — and [a GPU](#the-gpu) to render with.
+itself — what its web runtime builds with — Emscripten and Rust's WebAssembly
+target — and [a GPU](#the-gpu) to render with.
 
 It is a copy of `web-agents` rather than a layer on top of it, like `kvm-agents`
 is, so a change to one of the three is a change to make in the others too.
@@ -48,6 +49,7 @@ configuration:
 | In the cell | Where it comes from |
 | --- | --- |
 | nvim + plugins, mason tools, treesitter parsers | `dm-balakin/nvim-config`, built at image build |
+| orca-ide 1.4.290 | pinned to the host's Orca |
 | tmux 3.8 | pinned, a release ahead of the host's 3.7c |
 | catppuccin v2.3.2 | pinned, a release ahead of the host's v2.3.0 |
 | Claude Code statusline and window-mark hooks | `statusline.sh`, `claude-settings.json` |
@@ -70,6 +72,30 @@ cache, so Claude Code, Codex, opencode and gh come in at their latest and everyt
 pinned stays where it is pinned. The home is kept; every session in the cell
 ends.
 
+## Orca
+
+`orca-ide`, Orca's server-only build, is installed at `/opt/orca-server`, so
+the agents in this cell can be driven from the Orca desktop app or phone: the
+server keeps the projects, worktrees, terminals and agent sessions here, and a
+client only shows them. It is pinned to the host's Orca (1.4.290), because a
+client refuses a server whose protocol it does not match and cannot update it.
+Nothing starts it. In a tmux window of its own:
+
+```sh
+orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
+```
+
+and paste the pairing URL it prints into *Settings → Remote Orca Servers → Add
+server* on the host. Port 24517 is forwarded by `cell.yaml`, so the client dials
+`127.0.0.1` on the host. The pairing URL is a credential for this cell; the
+pairings live in the home and outlive a rebuild. `orca-ide pair` makes another
+without restarting the server, and `orca-ide pair devices` and `pair revoke`
+take one away.
+
+Orca's cloud sign-in (`orca auth login`, for its bots) is not reachable:
+`orca.dev` is not in `network.allow`. A server-only install has no browser
+panes either.
+
 ## Rust
 
 Rust's latest stable is installed with rustup under `/opt/rustup`, with clippy
@@ -79,6 +105,19 @@ toolchain downloads — including the one a project's `rust-toolchain.toml` asks
 for, which wins over stable. `CARGO_HOME` stays in the home (`~/.cargo`), so
 the registry cache and anything from `cargo install` outlive a new container,
 and `~/.cargo/bin` is on PATH, so what is installed there runs by name.
+
+Rust's `wasm32-unknown-unknown` target is installed with it, since soundor's
+web runtime compiles the plugin's Rust library to WebAssembly.
+
+## Emscripten
+
+Emscripten is at `/opt/emsdk`, with `emcc` on PATH, and it builds the
+WebAssembly core of soundor's web runtime from the engine's C++. It is pinned
+to what soundor pins — `engine/wasm/emscripten.json` in a soundor checkout names
+the version and the emsdk commit, and the wasm build refuses any other `emcc` —
+so to move it, copy both values into `EMSCRIPTEN_VERSION` and `EMSDK_COMMIT` in
+the `Containerfile` and rebuild. emsdk's downloads come from
+`storage.googleapis.com` and `github.com`, which `network.allow` already names.
 
 ## JUCE
 

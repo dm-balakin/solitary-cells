@@ -39,6 +39,9 @@ agents:
 ports:
   - 3000
   - 5173  # vite's dev server
+  - 24517  # orca-ide serve, which the README starts with --port 24517. Not
+  # Orca's default 6768: the desktop app on the host holds that one, and a
+  # forward onto a taken port is silently not made.
 
 # A GPU to render with, shared with the host rather than taken from it: the
 # machine gets a virtual one, and the host runs its OpenGL (virgl) and Vulkan

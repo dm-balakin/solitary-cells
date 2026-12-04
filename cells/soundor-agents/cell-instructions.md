@@ -55,6 +55,48 @@ for good, say so — it belongs in the image. `~/.cargo` is in the home, so the
 registry cache and what `cargo install` puts in `~/.cargo/bin` do last, and
 `~/.cargo/bin` is on PATH.
 
+## Emscripten is installed
+
+Emscripten 7.0.0 is in `/opt/emsdk`, with `emcc`, `em++` and `emcmake` on PATH
+and `EMSDK` set — do not run `emsdk` again or source `emsdk_env.sh`. It is the
+version soundor pins in `engine/wasm/emscripten.json`, and the engine's wasm
+build refuses any other, so if that file moves, the image has to move with it:
+say so rather than installing another one. It builds the WebAssembly core of the
+web runtime (`pnpm --filter @soundor/engine build:wasm`, or `cmake --workflow
+--preset wasm` in `engine/`).
+
+Rust's `wasm32-unknown-unknown` target is installed too, which is what
+`soundor doctor` checks for a project's Rust library on the web runtime.
+
+emcc's cache is writable, and what it builds there — system libraries, ports —
+is the container's and gone at the next boot.
+
+## An Orca server can run here
+
+`orca-ide` (Orca's server-only build, pinned to the host's version) is on PATH,
+but nothing starts it. To let an Orca on the host or a phone work in this cell:
+
+```sh
+orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
+```
+
+in a tmux window of its own, since it runs in the foreground. It prints a
+pairing URL, which grants access to this cell — do not paste it anywhere but
+the client being paired. Port 24517 is the one forwarded to the host. Agents
+and `git` are the cell's own, so their logins are the ones made in here. Do not
+try to update it from a client or by downloading another release: the image is
+what moves it.
+
+## Native tests can run
+
+`xvfb-run` is installed, which is what soundor's native input tests want: they
+need an X server, and there is none here otherwise. The engine's other
+requirements are in the image as well — `ccache`, the sanitizer runtimes the
+`sanitize` preset links, and the X11, D-Bus and glib headers its accessibility
+and input code builds against. The first configure of the engine builds Skia,
+ANGLE and Hermes from source, which takes minutes, and caches them under
+`~/.cache` in the home, so later ones and a new container reuse them.
+
 ## A GPU is available
 
 The cell renders on the host's GPU through a virtual one: OpenGL through virgl,

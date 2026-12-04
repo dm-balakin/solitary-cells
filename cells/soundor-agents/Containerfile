@@ -255,6 +255,14 @@ RUN mkdir -p /opt/nvim/config /opt/nvim/data \
 #
 # The LLVM tools are all noble's 18, so the compiler, the linker, clangd,
 # clang-format and clang-tidy agree about the language they read.
+#
+# The last two lines of packages are what soundor's own CI installs beyond that,
+# for working on soundor rather than building a plugin with it: ccache for the
+# engine's compiler cache; XTest, XDamage, XFixes and xcb-shape for the native
+# input system and its tests, which run under xvfb; glib and D-Bus for the Linux
+# accessibility bridge; and the sanitizer runtimes the `sanitize` preset links.
+# Skia, ANGLE and Hermes are built from source on the first configure and need
+# nothing more than git, Python 3 and ninja, all of which are here.
 ENV CMAKE_GENERATOR=Ninja
 
 RUN apt-get update \
@@ -267,6 +275,9 @@ RUN apt-get update \
       libxrandr-dev libxrender-dev libxi-dev libxcb-shape0-dev \
       libglu1-mesa-dev mesa-common-dev \
       libwebkit2gtk-4.1-dev \
+      ccache libxtst-dev libxcb1-dev libxdamage-dev libxfixes-dev \
+      libglib2.0-dev libdbus-1-dev dbus-daemon libgl-dev libegl-dev \
+      libclang-rt-18-dev xvfb xauth \
  && rm -rf /var/lib/apt/lists/*
 
 # Clang is the compiler and lld the linker, for everything built from here on.
@@ -330,6 +341,12 @@ RUN git clone --depth 1 --branch "${JUCE_VERSION}" \
 # sh.rustup.rs, which would only be one more host for network.allow. The minimal
 # profile leaves out the docs, and clippy and rustfmt are what an agent wants.
 #
+# wasm32-unknown-unknown is added with it, because soundor's web runtime compiles
+# the plugin's Rust library to WebAssembly and `soundor doctor` checks for the
+# target. It is in the image rather than added by `rustup target add` in the cell
+# for the reason above: /opt is the container's, so the target would be gone at
+# the next boot.
+#
 # The toolchain is stable at its latest, like the agents: no host in this setup
 # carries Rust to match, and a project that needs a particular one names it in
 # its rust-toolchain.toml, which rustup honours over this default. A `rustup
@@ -342,9 +359,71 @@ RUN curl -fsSL -o /tmp/rustup-init \
       "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init" \
  && chmod +x /tmp/rustup-init \
  && CARGO_HOME=/opt/rustup /tmp/rustup-init -y --no-modify-path --profile minimal \
-      --default-toolchain stable -c clippy -c rustfmt \
+      --default-toolchain stable -c clippy -c rustfmt -t wasm32-unknown-unknown \
  && rm /tmp/rustup-init \
  && chmod -R a+rX /opt/rustup
+
+# Emscripten, which builds the WebAssembly core of soundor's web runtime from the
+# engine's C++ (`pnpm build:wasm`, `cmake --workflow --preset wasm`). Without it
+# the web runtime's tests fall back to the published core and stop being able to
+# say anything about a change to the engine's sources.
+#
+# Pinned to what soundor pins, not to the latest: engine/wasm/emscripten.json
+# names a version and the emsdk commit that tags it, the wasm build refuses any
+# other emcc, and the module's input fingerprint covers it. Moving soundor to a
+# newer one means copying both values here, so check that file in the soundor
+# checkout rather than picking the latest release. emsdk is fetched by that
+# commit, as soundor's own CI does, so the tool that installs the compiler is
+# pinned as well.
+#
+# In /opt, with the SDK's own PATH entries set here instead of by sourcing
+# emsdk_env.sh: nothing in a cell's shell would source it. emcc finds its LLVM,
+# Binaryen and node through /opt/emsdk/.emscripten, so it needs no more than
+# being on PATH. Its cache is made writable, since emcc builds the system
+# libraries and ports a project asks for into it on first use, and a cell's user
+# is not whoever built the image; what it writes there is the container's, gone
+# at the next boot, like the rest of /opt.
+ENV EMSCRIPTEN_VERSION=7.0.0
+ENV EMSDK_COMMIT=1693ce7359fc9694f198694f902a2cc061239b86
+ENV EMSDK=/opt/emsdk
+ENV PATH=/opt/emsdk:/opt/emsdk/upstream/emscripten:$PATH
+
+RUN git init -q "$EMSDK" \
+ && git -C "$EMSDK" fetch -q --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_COMMIT" \
+ && git -C "$EMSDK" checkout -q FETCH_HEAD \
+ && "$EMSDK/emsdk" install "$EMSCRIPTEN_VERSION" \
+ && "$EMSDK/emsdk" activate "$EMSCRIPTEN_VERSION" \
+ && test "$(emcc -dumpversion)" = "$EMSCRIPTEN_VERSION" \
+ && rm -rf "$EMSDK/zips" "$EMSDK/.git" \
+ && chmod -R a+rX "$EMSDK" \
+ && chmod -R a+rwX "$EMSDK/upstream/emscripten/cache"
+
+# Orca's server, so the agents here can be driven from an Orca on the host or a
+# phone: `orca-ide serve` keeps the projects, worktrees, terminals and agent
+# sessions in the cell and a paired client only shows them. It is the
+# server-only tarball Orca publishes for Linux — orcad, the Node it runs on and
+# the `orca-ide` CLI, without the desktop packages — so it adds no GTK or Xvfb.
+# It is not started by anything: `command:` stays what the other cells run,
+# and the README says how to start it.
+#
+# Pinned to the host's Orca, like nvim and tmux, so the client on this machine
+# and the server speak the same protocol; a paired client refuses a server it
+# is not compatible with, and the server cannot be updated from the client.
+# Moving it means checking the host (`orca-ide --version`) and copying the
+# digest from that release's orca-server-sha256sums.txt, which is kept here
+# rather than downloaded next to the archive, as Orca's own install notes ask.
+# Linked into /usr/local/bin as `orca-ide`: on Linux the CLI is not called
+# `orca`, because GNOME's screen reader already owns that name.
+ENV ORCA_VERSION=1.4.290
+ENV ORCA_SERVER_SHA256=09c7eaecea04c5959b58fa558957f57f99c3e605e5ca8f4601cc9f1a44613c7b
+
+RUN curl -fsSL -o /tmp/orca-server.tar.gz \
+      "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-server-linux-x64.tar.gz" \
+ && echo "${ORCA_SERVER_SHA256}  /tmp/orca-server.tar.gz" | sha256sum --check - \
+ && mkdir -p /opt/orca-server \
+ && tar -xzf /tmp/orca-server.tar.gz -C /opt/orca-server --strip-components=1 \
+ && rm /tmp/orca-server.tar.gz \
+ && ln -s /opt/orca-server/bin/orca-ide /usr/local/bin/orca-ide
 
 # A web project pins its package manager in package.json for corepack to read.
 # Enabling corepack means a worktree gets that version rather than whatever is
@@ -409,7 +488,7 @@ COPY --chmod=0644 claude-settings.json /etc/claude-code/managed-settings.json
 
 # What every agent reads as its global context: what this cell adds to the
 # skills solitary gives every cell — the JUCE toolchain and its licence, Rust,
-# the GPU, the browser and node. One file, which cell-init links into the home
+# Emscripten, the Orca server, the GPU, the browser and node. One file, which cell-init links into the home
 # for Claude Code and Codex — opencode reads Claude Code's copy. Both places
 # are in the home, so neither can be written here.
 COPY --chmod=0644 cell-instructions.md /opt/cell-instructions.md
@@ -427,6 +506,10 @@ RUN node --version && npm --version && gh --version && claude --version \
  && opencode --version && tmux -V && nvim --version | head -n 1 \
  && playwright --version \
  && rustc --version && cargo --version && cargo clippy --version \
+ && test -d "$(rustc --print target-libdir --target wasm32-unknown-unknown)" \
+ && orca-ide --version \
+ && emcc --version | head -n 1 && "$EMSDK/upstream/bin/wasm-opt" --version \
+ && command -v xvfb-run ccache \
  && command -v eglinfo vulkaninfo >/dev/null \
  && cmake --version | head -n 1 && ninja --version \
  && c++ --version | head -n 1 && c++ --version | grep -q clang \
