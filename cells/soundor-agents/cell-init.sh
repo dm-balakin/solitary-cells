@@ -62,3 +62,24 @@ for context in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
 		ln -sfn /opt/cell-instructions.md "$context"
 	fi
 done
+
+# --- the Orca server's lock --------------------------------------------------
+#
+# orcad keeps a lock in its data root, which is in the home and so outlives the
+# container. A new container is a new "machine" to it: it cannot tell whether
+# the pid in the lock still runs and refuses to start (`orcad_instance_lock_
+# holder_unverifiable`), leaving it to a person to clear. Nothing from an
+# earlier container survives into this one, so a lock found here with no orcad
+# running is stale; one with an orcad running is left alone.
+orca_lock="$HOME/.config/orca/orcad.lock"
+# /proc rather than pgrep, which is procps and not something the image installs.
+if [ -e "$orca_lock" ]; then
+	orcad_running=
+	for cmdline in /proc/[0-9]*/cmdline; do
+		if tr '\0' ' ' < "$cmdline" 2>/dev/null | grep -q orcad-server.js; then
+			orcad_running=1
+			break
+		fi
+	done
+	[ -n "$orcad_running" ] || rm -f "$orca_lock"
+fi

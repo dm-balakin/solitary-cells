@@ -51,6 +51,7 @@ genuinely differs:
   the extra packages in the cmake block, the comment on the
   `cell-instructions.md` `COPY`, and their checks in the final `RUN`
 - `cell-instructions.md` — the JUCE, licence, Rust, Emscripten, Orca server, native-tests and GPU sections
+- `cell-init.sh` — the Orca server lock block at the end
 - `README.md` — the cell it describes
 
 `diff -r cells/web-agents cells/soundor-agents` should show those and nothing
