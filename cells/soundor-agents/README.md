@@ -81,8 +81,9 @@ client only shows them. It is pinned to the host's Orca (1.4.290), because a
 client refuses a server whose protocol it does not match and cannot update it.
 Nothing starts it at boot. `orca-server start` runs it in the background on
 port 24517, `orca-server stop` and `orca-server restart` do what they say, and
-`orca-server status` shows whether it is up and on which port. It is the same as
-running, in a tmux window of its own:
+`orca-server status` shows whether it is up and on which port, and
+`orca-server pair` prints a pairing URL for another client without restarting
+it. `start` is the same as running, in a tmux window of its own:
 
 ```sh
 orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
@@ -91,8 +92,8 @@ orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
 and paste the pairing URL `start` prints into *Settings → Remote Orca Servers → Add
 server* on the host. Port 24517 is forwarded by `cell.yaml`, so the client dials
 `127.0.0.1` on the host. The pairing URL is a credential for this cell; the
-pairings live in the home and outlive a rebuild. `orca-ide pair` makes another
-without restarting the server, and `orca-ide pair devices` and `pair revoke`
+pairings live in the home and outlive a rebuild. `orca-server pair` makes another
+without restarting the server (`--rotate` replaces an unused one), and `orca-ide pair devices` and `pair revoke`
 take one away.
 
 Orca's cloud sign-in (`orca auth login`, for its bots) is not reachable:

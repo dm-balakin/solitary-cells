@@ -77,7 +77,7 @@ is the container's and gone at the next boot.
 but nothing starts it. To let an Orca on the host or a phone work in this cell:
 
 ```sh
-orca-server start    # also: stop, restart, status
+orca-server start    # also: stop, restart, status, pair
 ```
 
 which runs it in the background on port 24517, the one forwarded to the host.

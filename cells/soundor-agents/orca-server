@@ -83,6 +83,17 @@ restart)
 	"$0" stop
 	exec "$0" start
 	;;
+pair)
+	shift
+	[ -n "$(pids)" ] || {
+		echo "orca-server: not running (start it with 'orca-server start')" >&2
+		exit 3
+	}
+	# Without --address Orca offers this machine's LAN address, which the host
+	# cannot dial: the cell is reached through the forward on its own loopback.
+	# Anything after `pair` (--rotate, --json) goes to orca-ide as it is.
+	exec orca-ide pair --address 127.0.0.1 "$@"
+	;;
 status)
 	if [ -z "$(pids)" ]; then
 		echo "orca-server: not running (start it with 'orca-server start')"
@@ -92,10 +103,10 @@ status)
 	echo "orca-server: running on port ${p:-?}, pid $(pids | tr '\n' ' ')"
 	[ "$p" = "$port" ] ||
 		echo "orca-server: the host forwards $port, so a client cannot reach this" >&2
-	echo "a new pairing URL: orca-ide pair"
+	echo "a pairing URL: orca-server pair"
 	;;
 *)
-	echo "usage: orca-server [start|stop|restart|status]" >&2
+	echo "usage: orca-server [start|stop|restart|status|pair]" >&2
 	exit 2
 	;;
 esac
