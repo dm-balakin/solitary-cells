@@ -79,13 +79,16 @@ the agents in this cell can be driven from the Orca desktop app or phone: the
 server keeps the projects, worktrees, terminals and agent sessions here, and a
 client only shows them. It is pinned to the host's Orca (1.4.290), because a
 client refuses a server whose protocol it does not match and cannot update it.
-Nothing starts it. In a tmux window of its own:
+Nothing starts it at boot. `orca-server start` runs it in the background on
+port 24517, `orca-server stop` and `orca-server restart` do what they say, and
+`orca-server status` shows whether it is up and on which port. It is the same as
+running, in a tmux window of its own:
 
 ```sh
 orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
 ```
 
-and paste the pairing URL it prints into *Settings → Remote Orca Servers → Add
+and paste the pairing URL `start` prints into *Settings → Remote Orca Servers → Add
 server* on the host. Port 24517 is forwarded by `cell.yaml`, so the client dials
 `127.0.0.1` on the host. The pairing URL is a credential for this cell; the
 pairings live in the home and outlive a rebuild. `orca-ide pair` makes another

@@ -1,0 +1,101 @@
+#!/bin/sh
+# Start, stop and look at the Orca server in this cell. It exists so that the
+# port is never a thing to remember: a client paired against any port but the
+# forwarded one cannot connect, and that is easy to get wrong by hand.
+set -eu
+
+port=24517
+log="${XDG_RUNTIME_DIR:-/tmp}/orca-server.log"
+
+# The server is a node process under the orca-ide wrapper; /proc rather than
+# pgrep, which is procps and not installed. This script's own command line has
+# neither name in it, so it never finds itself.
+pids() {
+	for dir in /proc/[0-9]*; do
+		if tr '\0' ' ' < "$dir/cmdline" 2>/dev/null |
+			grep -aqE 'orcad-server\.js|orca-ide serve'; then
+			echo "${dir#/proc/}"
+		fi
+	done
+}
+
+# The port a running server was given, which is what a client has to dial.
+running_port() {
+	for pid in $(pids); do
+		tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null |
+			awk 'p { print; exit } $0 == "--port" { p = 1 }'
+	done | head -n 1
+}
+
+case "${1:-status}" in
+start)
+	if [ -n "$(pids)" ]; then
+		echo "orca-server: already running on port $(running_port)" >&2
+		[ "$(running_port)" = "$port" ] ||
+			echo "orca-server: that is not $port, the one forwarded to the host; run 'orca-server stop' first" >&2
+		exit 1
+	fi
+	# orcad's lock outlives a container that was stopped without stopping it.
+	rm -f "$HOME/.config/orca/orcad.lock"
+	# The log holds the pairing URL, which is a credential: readable by this user
+	# only, and in the runtime directory so it does not outlive the boot.
+	: > "$log"
+	chmod 600 "$log"
+	setsid nohup orca-ide serve --port "$port" --bind 0.0.0.0 \
+		--pairing-address 127.0.0.1 > "$log" 2>&1 < /dev/null &
+	# Wait for the pairing URL to print, or for the server to die.
+	for _ in $(seq 1 30); do
+		grep -aq '://' "$log" && break
+		[ -n "$(pids)" ] || break
+		sleep 1
+	done
+	cat "$log"
+	if [ -z "$(pids)" ]; then
+		echo "orca-server: it did not start" >&2
+		exit 1
+	fi
+	;;
+stop)
+	list=$(pids)
+	if [ -z "$list" ]; then
+		echo "orca-server: not running"
+		exit 0
+	fi
+	# shellcheck disable=SC2086
+	kill $list 2>/dev/null || true
+	for _ in $(seq 1 10); do
+		[ -z "$(pids)" ] && break
+		sleep 1
+	done
+	if [ -n "$(pids)" ]; then
+		# shellcheck disable=SC2046
+		kill -9 $(pids) 2>/dev/null || true
+		sleep 1
+	fi
+	if [ -n "$(pids)" ]; then
+		echo "orca-server: could not stop pid $(pids | tr '\n' ' ')" >&2
+		exit 1
+	fi
+	rm -f "$HOME/.config/orca/orcad.lock"
+	echo "orca-server: stopped"
+	;;
+restart)
+	"$0" stop
+	exec "$0" start
+	;;
+status)
+	if [ -z "$(pids)" ]; then
+		echo "orca-server: not running (start it with 'orca-server start')"
+		exit 3
+	fi
+	p=$(running_port)
+	echo "orca-server: running on port ${p:-?}, pid $(pids | tr '\n' ' ')"
+	[ "$p" = "$port" ] ||
+		echo "orca-server: the host forwards $port, so a client cannot reach this" >&2
+	echo "a new pairing URL: orca-ide pair"
+	;;
+*)
+	echo "usage: orca-server [start|stop|restart|status]" >&2
+	exit 2
+	;;
+esac

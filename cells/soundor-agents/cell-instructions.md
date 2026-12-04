@@ -77,15 +77,14 @@ is the container's and gone at the next boot.
 but nothing starts it. To let an Orca on the host or a phone work in this cell:
 
 ```sh
-orca-ide serve --port 24517 --bind 0.0.0.0 --pairing-address 127.0.0.1
+orca-server start    # also: stop, restart, status
 ```
 
-in a tmux window of its own, since it runs in the foreground. It prints a
-pairing URL, which grants access to this cell — do not paste it anywhere but
-the client being paired. Port 24517 is the one forwarded to the host. Agents
-and `git` are the cell's own, so their logins are the ones made in here. Do not
-try to update it from a client or by downloading another release: the image is
-what moves it.
+which runs it in the background on port 24517, the one forwarded to the host.
+It prints a pairing URL, which grants access to this cell — do not paste it
+anywhere but the client being paired. Agents and `git` are the cell's own, so
+their logins are the ones made in here. Do not try to update it from a client or
+by downloading another release: the image is what moves it.
 
 ## Native tests can run
 

@@ -497,6 +497,10 @@ COPY --chmod=0644 cell-instructions.md /opt/cell-instructions.md
 # cell's home and so cannot be baked into the image.
 COPY --chmod=0755 cell-init.sh /usr/local/bin/cell-init
 
+# Starts, stops and reports on the Orca server on the one port the cell
+# forwards, so nobody has to type the flags or remember which port it is.
+COPY --chmod=0755 orca-server /usr/local/bin/orca-server
+
 # The cell's home is a mount from the machine, so anything written here during
 # the build would be hidden at run time. Keep build-time state out of it.
 WORKDIR /home/cell
@@ -507,7 +511,7 @@ RUN node --version && npm --version && gh --version && claude --version \
  && playwright --version \
  && rustc --version && cargo --version && cargo clippy --version \
  && test -d "$(rustc --print target-libdir --target wasm32-unknown-unknown)" \
- && orca-ide --version \
+ && orca-ide --version && command -v orca-server \
  && emcc --version | head -n 1 && "$EMSDK/upstream/bin/wasm-opt" --version \
  && command -v xvfb-run ccache \
  && command -v eglinfo vulkaninfo >/dev/null \

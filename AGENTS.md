@@ -52,6 +52,7 @@ genuinely differs:
   `cell-instructions.md` `COPY`, and their checks in the final `RUN`
 - `cell-instructions.md` — the JUCE, licence, Rust, Emscripten, Orca server, native-tests and GPU sections
 - `cell-init.sh` — the Orca server lock block at the end
+- `orca-server` — the whole file, which only this cell has
 - `README.md` — the cell it describes
 
 `diff -r cells/web-agents cells/soundor-agents` should show those and nothing
