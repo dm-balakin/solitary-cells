@@ -43,10 +43,17 @@ start)
 	chmod 600 "$log"
 	setsid nohup orca-ide serve --port "$port" --bind 0.0.0.0 \
 		--pairing-address 127.0.0.1 > "$log" 2>&1 < /dev/null &
-	# Wait for the pairing URL to print, or for the server to die.
-	for _ in $(seq 1 30); do
+	# Wait for the pairing URL to print. The process takes a moment to show up
+	# under its own name, so being absent early is not a failure: only a server
+	# that was seen and then vanished, or never appeared, is.
+	seen=
+	for i in $(seq 1 30); do
 		grep -aq '://' "$log" && break
-		[ -n "$(pids)" ] || break
+		if [ -n "$(pids)" ]; then
+			seen=1
+		elif [ -n "$seen" ] || [ "$i" -ge 8 ]; then
+			break
+		fi
 		sleep 1
 	done
 	cat "$log"
@@ -54,6 +61,8 @@ start)
 		echo "orca-server: it did not start" >&2
 		exit 1
 	fi
+	grep -aq '://' "$log" ||
+		echo "orca-server: running, but no pairing URL yet; try 'orca-server pair'" >&2
 	;;
 stop)
 	list=$(pids)
