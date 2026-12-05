@@ -100,7 +100,6 @@ network:
     - chrome-infra-packages.appspot.com # CIPD tools/packages used by Skia
     - soundor.dev # soundor's own hosts: icons, components and the rest
     - skills.sh # the skills CLI and its registry, for installing agent skills
-    - snyk.io # agent-scan: the analysis API it sends what it scans to
 
 # Memory is the ceiling on the host rather than a preference: a machine's
 # memory is a file on the host's /dev/shm, and this host mounts 7.6GiB of it.
