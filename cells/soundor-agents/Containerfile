@@ -530,7 +530,7 @@ RUN node --version && npm --version && gh --version && claude --version \
  && rustc --version && cargo --version && cargo clippy --version \
  && test -d "$(rustc --print target-libdir --target wasm32-unknown-unknown)" \
  && orca-ide --version && command -v orca-server \
- && agent-scan --help >/dev/null \
+ && agent-scan --version \
  && emcc --version | head -n 1 && "$EMSDK/upstream/bin/wasm-opt" --version \
  && command -v xvfb-run ccache \
  && command -v eglinfo vulkaninfo >/dev/null \
