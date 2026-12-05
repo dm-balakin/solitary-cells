@@ -425,6 +425,24 @@ RUN curl -fsSL -o /tmp/orca-server.tar.gz \
  && rm /tmp/orca-server.tar.gz \
  && ln -s /opt/orca-server/bin/orca-ide /usr/local/bin/orca-ide
 
+# Snyk's agent-scan, which looks at the agent configs, MCP servers and skills in
+# a home for prompt injection, tool poisoning and the like. The standalone
+# binary rather than `uvx`: it needs neither uv nor Python's package hosts
+# through the firewall, and a build that fetched `@latest` would put a scanner
+# no one has looked at in a place agents run it. Pinned to a release, with the
+# digest copied from that release's checksums.txt (its sha256sums.txt.asc is the
+# GPG-signed copy of the same list); moving it means taking both from the new
+# release. It sends what it finds to api.snyk.io and needs SNYK_TOKEN to do
+# that, which is not declared in cell.yaml: `scan` is run by hand, with the
+# token exported for that one command.
+ENV AGENT_SCAN_VERSION=0.7.2
+ENV AGENT_SCAN_SHA256=5ad10c952c5a07174f7722a017effe989bcfe9de9aad554197e9d1b3aa40318b
+
+RUN curl -fsSL -o /usr/local/bin/agent-scan \
+      "https://github.com/snyk/agent-scan/releases/download/v${AGENT_SCAN_VERSION}/agent-scan-${AGENT_SCAN_VERSION}-linux-x86_64" \
+ && echo "${AGENT_SCAN_SHA256}  /usr/local/bin/agent-scan" | sha256sum --check - \
+ && chmod 0755 /usr/local/bin/agent-scan
+
 # A web project pins its package manager in package.json for corepack to read.
 # Enabling corepack means a worktree gets that version rather than whatever is
 # installed; the prompt it would show before downloading one has no one to
@@ -512,6 +530,7 @@ RUN node --version && npm --version && gh --version && claude --version \
  && rustc --version && cargo --version && cargo clippy --version \
  && test -d "$(rustc --print target-libdir --target wasm32-unknown-unknown)" \
  && orca-ide --version && command -v orca-server \
+ && agent-scan --version \
  && emcc --version | head -n 1 && "$EMSDK/upstream/bin/wasm-opt" --version \
  && command -v xvfb-run ccache \
  && command -v eglinfo vulkaninfo >/dev/null \

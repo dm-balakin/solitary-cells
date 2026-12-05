@@ -86,6 +86,15 @@ anywhere but the client being paired. Agents and `git` are the cell's own, so
 their logins are the ones made in here. Do not try to update it from a client or
 by downloading another release: the image is what moves it.
 
+## agent-scan is installed
+
+`agent-scan` (Snyk's scanner for agent configs, MCP servers and skills) is on
+PATH. `agent-scan scan` needs `SNYK_TOKEN`, which the cell does not hold; ask for
+it rather than looking for one. It sends what it finds, with secrets redacted, to
+`api.snyk.io`, and it starts the stdio MCP servers it discovers, so leave out
+`--dangerously-run-mcp-servers` and answer its prompts. It is pinned in the
+image: do not download another release.
+
 ## Native tests can run
 
 `xvfb-run` is installed, which is what soundor's native input tests want: they
