@@ -73,7 +73,7 @@ is the container's and gone at the next boot.
 
 ## An Orca server can run here
 
-`orca-ide` (Orca's server-only build, pinned to the host's version) is on PATH,
+`orca-ide` (Orca's server-only build, latest at the last rebuild) is on PATH,
 but nothing starts it. To let an Orca on the host or a phone work in this cell:
 
 ```sh

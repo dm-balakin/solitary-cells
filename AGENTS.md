@@ -85,15 +85,15 @@ entry saying who needs it.
 ## Versions
 
 The `Containerfile` pins everything with an `ENV *_VERSION` near what uses it.
-nvim, tree-sitter, lima, JUCE and the Orca server are pinned *to the host's* versions on purpose
+nvim, tree-sitter, lima and JUCE are pinned *to the host's* versions on purpose
 — the point of a cell is that it works the way this machine does — so bumping
 one means checking the host rather than picking the latest. tmux is pinned too,
 but to its latest release, ahead of the host's packages. Ubuntu and node are
 pinned to what the work needs, Emscripten to soundor's `engine/wasm/emscripten.json`
 (version and emsdk commit, both), and go, golangci-lint and goreleaser to what
 solitary's own CI runs — `go.mod`, `verify.yml` and the release workflow. Not
-pinned at all are the agents (Claude Code, Codex and opencode), Playwright and
-soundor-agents' Rust stable toolchain: each build takes their latest, and none
+pinned at all are the agents (Claude Code, Codex and opencode), Playwright,
+and soundor-agents' Rust stable toolchain and Orca server: each build takes their latest, and none
 of them updates itself.
 
 ## Never commit

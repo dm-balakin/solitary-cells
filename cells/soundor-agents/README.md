@@ -49,7 +49,7 @@ configuration:
 | In the cell | Where it comes from |
 | --- | --- |
 | nvim + plugins, mason tools, treesitter parsers | `dm-balakin/nvim-config`, built at image build |
-| orca-ide 1.4.290 | pinned to the host's Orca |
+| orca-ide, latest | not pinned: each rebuild takes the newest release |
 | tmux 3.8 | pinned, a release ahead of the host's 3.7c |
 | catppuccin v2.3.2 | pinned, a release ahead of the host's v2.3.0 |
 | Claude Code statusline and window-mark hooks | `statusline.sh`, `claude-settings.json` |
@@ -68,7 +68,7 @@ solitary up --rebuild soundor-agents
 ```
 
 or `b` in `solitary dashboard`. That builds the `Containerfile` again without a
-cache, so Claude Code, Codex, opencode and gh come in at their latest and everything
+cache, so Claude Code, Codex, opencode, Orca and gh come in at their latest and everything
 pinned stays where it is pinned. The home is kept; every session in the cell
 ends.
 
@@ -77,8 +77,9 @@ ends.
 `orca-ide`, Orca's server-only build, is installed at `/opt/orca-server`, so
 the agents in this cell can be driven from the Orca desktop app or phone: the
 server keeps the projects, worktrees, terminals and agent sessions here, and a
-client only shows them. It is pinned to the host's Orca (1.4.290), because a
-client refuses a server whose protocol it does not match and cannot update it.
+client only shows them. It is the latest release as of the last rebuild. A
+client refuses a server whose protocol it does not match and cannot update it,
+so if the host cannot connect, update its Orca or rebuild the cell.
 Nothing starts it at boot. `orca-server start` runs it in the background on
 port 24517, `orca-server stop` and `orca-server restart` do what they say, and
 `orca-server status` shows whether it is up and on which port, and

@@ -406,23 +406,22 @@ RUN git init -q "$EMSDK" \
 # It is not started by anything: `command:` stays what the other cells run,
 # and the README says how to start it.
 #
-# Pinned to the host's Orca, like nvim and tmux, so the client on this machine
-# and the server speak the same protocol; a paired client refuses a server it
-# is not compatible with, and the server cannot be updated from the client.
-# Moving it means checking the host (`orca-ide --version`) and copying the
-# digest from that release's orca-server-sha256sums.txt, which is kept here
-# rather than downloaded next to the archive, as Orca's own install notes ask.
+# Not pinned, like the agents: each build takes Orca's latest release, and
+# `solitary up --rebuild` is what brings in a newer one. A paired client refuses
+# a server it is not compatible with and cannot update it, so when the Orca on
+# the host will not connect, update the host or rebuild, whichever is behind.
+# The archive is still checked against the sums its release publishes.
+#
 # Linked into /usr/local/bin as `orca-ide`: on Linux the CLI is not called
 # `orca`, because GNOME's screen reader already owns that name.
-ENV ORCA_VERSION=1.4.290
-ENV ORCA_SERVER_SHA256=09c7eaecea04c5959b58fa558957f57f99c3e605e5ca8f4601cc9f1a44613c7b
-
-RUN curl -fsSL -o /tmp/orca-server.tar.gz \
-      "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-server-linux-x64.tar.gz" \
- && echo "${ORCA_SERVER_SHA256}  /tmp/orca-server.tar.gz" | sha256sum --check - \
+RUN cd /tmp \
+ && url=https://github.com/stablyai/orca/releases/latest/download \
+ && curl -fsSL -O "$url/orca-server-linux-x64.tar.gz" \
+         -O "$url/orca-server-sha256sums.txt" \
+ && sha256sum --check --ignore-missing orca-server-sha256sums.txt \
  && mkdir -p /opt/orca-server \
- && tar -xzf /tmp/orca-server.tar.gz -C /opt/orca-server --strip-components=1 \
- && rm /tmp/orca-server.tar.gz \
+ && tar -xzf orca-server-linux-x64.tar.gz -C /opt/orca-server --strip-components=1 \
+ && rm orca-server-linux-x64.tar.gz orca-server-sha256sums.txt \
  && ln -s /opt/orca-server/bin/orca-ide /usr/local/bin/orca-ide
 
 # A web project pins its package manager in package.json for corepack to read.
