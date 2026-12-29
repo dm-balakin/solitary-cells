@@ -9,11 +9,13 @@ log="${XDG_RUNTIME_DIR:-/tmp}/orca-server.log"
 
 # The server is a node process under the orca-ide wrapper; /proc rather than
 # pgrep, which is procps and not installed. This script's own command line has
-# neither name in it, so it never finds itself.
+# neither name in it, so it never finds itself. The build takes Orca's latest
+# and the entry point has been renamed once, orcad-server.js to orcad.js: when
+# a server that is up is reported as not running, look here first.
 pids() {
 	for dir in /proc/[0-9]*; do
 		if tr '\0' ' ' < "$dir/cmdline" 2>/dev/null |
-			grep -aqE 'orcad-server\.js|orca-ide serve'; then
+			grep -aqE '/orcad(-server)?\.js|orca-ide serve'; then
 			echo "${dir#/proc/}"
 		fi
 	done

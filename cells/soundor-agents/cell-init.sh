@@ -76,7 +76,7 @@ orca_lock="$HOME/.config/orca/orcad.lock"
 if [ -e "$orca_lock" ]; then
 	orcad_running=
 	for cmdline in /proc/[0-9]*/cmdline; do
-		if tr '\0' ' ' < "$cmdline" 2>/dev/null | grep -q orcad-server.js; then
+		if tr '\0' ' ' < "$cmdline" 2>/dev/null | grep -aqE '/orcad(-server)?\.js'; then
 			orcad_running=1
 			break
 		fi
